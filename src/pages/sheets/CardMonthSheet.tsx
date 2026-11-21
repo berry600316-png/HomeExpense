@@ -5,7 +5,7 @@ import { markBillNoPayment, markBillPaid, saveCardMonth, setBillDueDate } from '
 import type { CardLine } from '../../domain/compute'
 import { formatMoney, parseAmount } from '../../domain/money'
 import { billDueDate } from '../../domain/reminders'
-import { clampDay, formatYmLabel, formatYmdShort, todayYmd, weekdayLabel } from '../../domain/ym'
+import { clampDay, formatYmLabel, formatYmdShort, todayYmd } from '../../domain/ym'
 import type { AllData, Lookups } from '../../hooks/useData'
 import { AmountInput, amountToText, Field, TextArea, useFieldId } from '../../ui/fields'
 import { Sheet } from '../../ui/Sheet'
@@ -39,6 +39,9 @@ export function CardMonthSheet({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [paymentDate, setPaymentDate] = useState(todayYmd())
+  const [dueEditorOpen, setDueEditorOpen] = useState(false)
+  const [dueDraft, setDueDraft] = useState('')
+  const [dueBusy, setDueBusy] = useState(false)
 
   const cardId = line?.card.id
   useEffect(() => {
@@ -48,6 +51,7 @@ export function CardMonthSheet({
     setNote(line.record?.note ?? '')
     setError(null)
     setPaymentDate(todayYmd())
+    setDueEditorOpen(false)
     // 只在打開或換卡／換月時載入
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cardId, ym])
@@ -88,7 +92,26 @@ export function CardMonthSheet({
   const dueDate = billDueDate(line.card, ym, bill)
   const today = todayYmd()
 
+  const openDueEditor = () => {
+    setDueDraft(dueDate ?? `${ym}-01`)
+    setDueEditorOpen(true)
+  }
+
+  const saveDueDate = async (value: string | null) => {
+    setDueBusy(true)
+    try {
+      await setBillDueDate(line.card.id, ym, value)
+      toast(value ? '已修改本月截止日' : '已恢復預設截止日')
+      setDueEditorOpen(false)
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setDueBusy(false)
+    }
+  }
+
   return (
+    <>
     <Sheet
       open={open}
       onClose={onClose}
@@ -189,40 +212,15 @@ export function CardMonthSheet({
           <h3 className="sec-title">{formatYmLabel(ym)}截止的卡費</h3>
           <div className="breakdown">
             <div className="kv">
-              <span className="k">本月截止日（可單獨修改）</span>
-              <span className="v" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input
-                  type="date"
-                  className="input"
-                  style={{ minHeight: 40, padding: '6px 10px', width: 'auto' }}
-                  value={dueDate ?? ''}
-                  min={`${ym}-01`}
-                  max={clampDay(ym, 31)}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    void setBillDueDate(line.card.id, ym, v || null)
-                      .then(() => toast(v ? '已修改本月截止日' : '已恢復預設截止日'))
-                      .catch((err) => toast(errorMessage(err), 'error'))
-                  }}
-                />
-              </span>
+              <button type="button" className="k due-heading" aria-label="修改本月截止日" onClick={openDueEditor}>本月截止日</button>
+              <span className="v">{dueDate ? formatYmdShort(dueDate) : '未設定'}</span>
             </div>
-            {bill?.dueDateOverride && (
-              <div className="kv">
-                <span className="k t-muted">預設為每月 {line.card.dueDay} 日</span>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void setBillDueDate(line.card.id, ym, null).then(() => toast('已恢復預設截止日'))}>
-                  恢復預設
-                </button>
-              </div>
-            )}
             <div className="kv">
-              <span className="k">
-                {dueDate ? `${formatYmdShort(dueDate)}（${weekdayLabel(dueDate)}）` : '未設定截止日'}
-              </span>
+              <span className="k">繳款狀態</span>
               <span className="v">{bill?.paidDate ? `已繳 ${formatYmdShort(bill.paidDate)}` : bill?.noBill ? '本月無須繳' : '尚未繳款'}</span>
             </div>
             <div className="kv"><span className="k">實際繳款日</span><input type="date" className="input" style={{ width: 'auto', minHeight: 40 }} value={paymentDate} max={today} onChange={(e) => setPaymentDate(e.target.value)} /></div>
-            <div className="inline-actions">
+            <div className={`inline-actions bill-actions${bill?.noBill && !bill.paidDate ? ' has-three' : ''}`}>
               <button type="button" className="btn btn-secondary btn-sm" disabled={!paymentDate || paymentDate > today} onClick={() => void markBillPaid(line.card.id, ym, paymentDate).then(() => toast('已記錄繳款日期')).catch((e) => toast(errorMessage(e), 'error'))}>已繳</button>
               {!bill?.paidDate && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void markBillNoPayment(line.card.id, ym, !bill?.noBill).then(() => toast(bill?.noBill ? '已恢復提醒' : '已標記本月無須繳')).catch((e) => toast(errorMessage(e), 'error'))}>{bill?.noBill ? '恢復提醒' : '本月無須繳'}</button>}
               {(bill?.paidDate || bill?.noBill) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void markBillPaid(line.card.id, ym, null).then(() => toast('已改回未繳')).catch((e) => toast(errorMessage(e), 'error'))}>改回未繳</button>}
@@ -244,5 +242,16 @@ export function CardMonthSheet({
         </Link>
       </div>
     </Sheet>
+    <Sheet open={open && dueEditorOpen} onClose={() => setDueEditorOpen(false)} title="本月截止日" subtitle={formatYmLabel(ym)} footer={
+      <button type="button" className="btn btn-primary" disabled={dueBusy || !dueDraft} onClick={() => void saveDueDate(dueDraft)}>儲存</button>
+    }>
+      <div className="form">
+        <Field label="選擇截止日期">
+          <input type="date" className="input" value={dueDraft} min={`${ym}-01`} max={clampDay(ym, 31)} onChange={(e) => setDueDraft(e.target.value)} />
+        </Field>
+        {bill?.dueDateOverride && <button type="button" className="btn btn-ghost btn-block" disabled={dueBusy} onClick={() => void saveDueDate(null)}>恢復預設</button>}
+      </div>
+    </Sheet>
+    </>
   )
 }

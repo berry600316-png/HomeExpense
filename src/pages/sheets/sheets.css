@@ -87,6 +87,42 @@
   flex: 1 1 auto;
 }
 
+.due-heading {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.due-heading:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+}
+
+.bill-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.bill-actions.has-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.bill-actions .btn {
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  white-space: normal;
+}
+
+@media (max-width: 380px) {
+  .bill-actions.has-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bill-actions.has-three .btn:last-child { grid-column: 1 / -1; }
+}
+
 .history {
   background: var(--c-surface);
   border-radius: 14px;

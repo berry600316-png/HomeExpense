@@ -102,7 +102,7 @@ export function fixedMeta(line: FixedLine, ym: string, labels: Labels): { tone: 
   const lead = (s: string) => [who, s].filter(Boolean).join(' · ')
   switch (line.state) {
     case 'automatic':
-      return { tone: 'muted', text: lead(`${labels.source(o?.sourceId ?? t.defaultSourceId)} · ${o?.backfilled ? '依目前預設回填' : '已列入'}`) }
+      return { tone: 'muted', text: labels.source(o?.sourceId ?? t.defaultSourceId) }
     case 'confirmed': {
       const period = line.periodYm && line.periodYm !== ym ? `${monthLabel(line.periodYm)}期 · ` : ''
       return { tone: 'muted', text: lead(`${period}${labels.source(o?.sourceId ?? null)}`) }

@@ -1,11 +1,9 @@
 import { BellRing, ChevronRight } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { markBillNoPayment, markBillPaid } from '../../db/repo'
 import { computeReminders, type BillReminder } from '../../domain/reminders'
 import { formatYmdShort, weekdayLabel } from '../../domain/ym'
 import type { AllData } from '../../hooks/useData'
-import { errorMessage, useToast } from '../../ui/Toast'
 import './reminder.css'
 
 function whenText(r: BillReminder): string {
@@ -16,15 +14,12 @@ function whenText(r: BillReminder): string {
 
 /**
  * 卡費截止提醒（使用者決策 R1–R5）：
- * - 截止前 N 天起（N 由每張卡各自設定），每次「打開 App」（載入，或從背景回到前景）都跳全畫面提醒，直到按「已繳」。
- * - 「稍後」只關掉這一次；首頁頂端常駐提醒條。
+ * - 截止前 N 天起（N 由每張卡各自設定），每次打開 App 都跳全畫面提醒。
+ * - 「確定」只關掉這一次；首頁頂端常駐提醒條仍可手動打開。
  */
 export function ReminderBanner({ data, today }: { data: AllData; today: string }) {
-  const toast = useToast()
   const reminders = useMemo(() => computeReminders(today, data.cards, data.cardBills), [today, data.cards, data.cardBills])
   const [snoozed, setSnoozed] = useState(false)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const [paymentDates, setPaymentDates] = useState<Record<string, string>>({})
 
   // 從背景回到前景 = 再次打開 App → 重新提醒
   useEffect(() => {
@@ -44,36 +39,24 @@ export function ReminderBanner({ data, today }: { data: AllData; today: string }
 
   useEffect(() => {
     if (!showModal) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const page = document.documentElement
+    const body = document.body
+    const scrollY = window.scrollY
+    const prev = { htmlOverflow: page.style.overflow, bodyOverflow: body.style.overflow, position: body.style.position, top: body.style.top, width: body.style.width }
+    page.style.overflow = 'hidden'
+    body.style.overflow = 'hidden'
+    body.style.position = 'fixed'
+    body.style.top = `-${scrollY}px`
+    body.style.width = '100%'
     return () => {
-      document.body.style.overflow = prev
+      page.style.overflow = prev.htmlOverflow
+      body.style.overflow = prev.bodyOverflow
+      body.style.position = prev.position
+      body.style.top = prev.top
+      body.style.width = prev.width
+      if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
     }
   }, [showModal])
-
-  const pay = async (r: BillReminder) => {
-    setBusyId(`${r.cardId}|${r.dueYm}`)
-    try {
-      await markBillPaid(r.cardId, r.dueYm, paymentDates[`${r.cardId}|${r.dueYm}`] ?? today)
-      toast(`${r.cardName} 已標記繳款`)
-    } catch (e) {
-      toast(errorMessage(e), 'error')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  const noPayment = async (r: BillReminder) => {
-    setBusyId(`${r.cardId}|${r.dueYm}`)
-    try {
-      await markBillNoPayment(r.cardId, r.dueYm, true)
-      toast(`${r.cardName} 本月無須繳`)
-    } catch (e) {
-      toast(errorMessage(e), 'error')
-    } finally {
-      setBusyId(null)
-    }
-  }
 
   if (reminders.length === 0) return null
   const anyOverdue = reminders.some((r) => r.overdue)
@@ -101,7 +84,7 @@ export function ReminderBanner({ data, today }: { data: AllData; today: string }
                 <BellRing size={34} strokeWidth={1.8} />
               </div>
               <h2 id="rm-title">{anyOverdue ? '卡費已逾期' : '卡費快到期了'}</h2>
-              <p className="rm-lead">繳完請選擇實際日期並按「已繳」。</p>
+              <p className="rm-lead">請留意以下卡費截止日期。</p>
               <ul className="rm-list">
                 {reminders.map((r) => {
                   const key = `${r.cardId}|${r.dueYm}`
@@ -114,17 +97,12 @@ export function ReminderBanner({ data, today }: { data: AllData; today: string }
                         </div>
                       </div>
                       <div className="rm-left">{whenText(r)}</div>
-                      <input type="date" aria-label={`${r.cardName}實際繳款日`} value={paymentDates[key] ?? today} max={today} onChange={(e) => setPaymentDates((old) => ({ ...old, [key]: e.target.value }))} />
-                      <button type="button" className="rm-pay" onClick={() => void pay(r)} disabled={busyId === key}>
-                        已繳
-                      </button>
-                      <button type="button" className="rm-later" onClick={() => void noPayment(r)} disabled={busyId === key}>本月無須繳</button>
                     </li>
                   )
                 })}
               </ul>
-              <button type="button" className="rm-later" onClick={() => setSnoozed(true)}>
-                稍後提醒
+              <button type="button" className="rm-confirm" onClick={() => setSnoozed(true)}>
+                確定
               </button>
             </div>
           </div>,

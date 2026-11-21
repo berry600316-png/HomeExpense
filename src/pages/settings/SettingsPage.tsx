@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, CreditCard, HardDriveDownload, Landmark, ShieldCheck, Users, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -5,6 +6,7 @@ import { db } from '../../db/db'
 import { SETTING_KEYS } from '../../domain/types'
 import { APP_NAME, APP_VERSION } from '../../appInfo'
 import { PageHeader } from './common'
+import { ReleaseNotesSheet } from './ReleaseNotesSheet'
 
 function Row({ to, icon, title, sub }: { to: string; icon: React.ReactNode; title: string; sub?: string }) {
   return (
@@ -20,6 +22,7 @@ function Row({ to, icon, title, sub }: { to: string; icon: React.ReactNode; titl
 }
 
 export function SettingsPage() {
+  const [releaseNotesOpen, setReleaseNotesOpen] = useState(false)
   const counts = useLiveQuery(async () => ({
     cards: await db.cards.filter((c) => c.endYm === null).count(),
     templates: await db.templates.filter((t) => t.endYm === null).count(),
@@ -66,7 +69,12 @@ export function SettingsPage() {
       <p className="about">
         {APP_NAME} · 所有資料只存在這台裝置的瀏覽器中，不會上傳到任何伺服器。清除 Safari 網站資料、刪除主畫面 App 或換手機都會讓資料消失，請定期到「備份與還原」匯出備份檔。
       </p>
-      <p className="about about-version">版本 {APP_VERSION}</p>
+      <p className="about about-version">
+        <button type="button" className="version-button" onClick={() => setReleaseNotesOpen(true)} aria-haspopup="dialog" aria-label={`查看${APP_NAME}版本 ${APP_VERSION} 更新內容`}>
+          版本 {APP_VERSION}<ChevronRight size={14} aria-hidden="true" />
+        </button>
+      </p>
+      <ReleaseNotesSheet open={releaseNotesOpen} onClose={() => setReleaseNotesOpen(false)} />
     </main>
   )
 }
