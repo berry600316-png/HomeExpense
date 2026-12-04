@@ -1,12 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HomeExpenseDB } from '../src/db/db'
 import { confirmOccurrence, createCard, createSource, createTemplate, loadAll, markBillNoPayment, markBillPaid, markOccurrence, resetOccurrence, saveExtra, updateTemplate } from '../src/db/repo'
 import { computeMonth } from '../src/domain/compute'
 
 let db: HomeExpenseDB
 let seq = 0
-beforeEach(() => { db = new HomeExpenseDB(`monthly-billing-${++seq}`) })
-afterEach(async () => { db.close(); await db.delete() })
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-11-14T12:00:00+08:00'))
+  db = new HomeExpenseDB(`monthly-billing-${++seq}`)
+})
+afterEach(async () => {
+  db.close()
+  await db.delete()
+  vi.useRealTimers()
+})
 
 const templateInput = (sourceId: string) => ({
   name: '水費', kind: 'general' as const, defaultSourceId: sourceId,

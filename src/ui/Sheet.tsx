@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { usePageScrollLock } from '../hooks/usePageScrollLock'
 import './Sheet.css'
 
 interface SheetProps {
@@ -20,7 +21,7 @@ const EXIT_MS = 240
 
 /**
  * Bottom Sheet。
- * - 進出場用 CSS animation（不依賴 requestAnimationFrame：畫面隱藏時 rAF 不觸發，見 L-060）。
+ * - 進場直接顯示內容，避免平板停在動畫首格；退場用 CSS animation。
  * - 鍵盤開啟時，底部位移由 --kb（visualViewport 推算，見 useKeyboardInset）抬高，輸入框不被遮住。
  * - 內容區獨立捲動；底部保留 iPhone Safe Area。
  */
@@ -49,15 +50,7 @@ export function Sheet({ open, onClose, title, subtitle, children, footer, immedi
     return () => window.clearTimeout(t)
   }, [open, mounted, immediateClose])
 
-  // 鎖定背景捲動
-  useEffect(() => {
-    if (!mounted) return
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-    }
-  }, [mounted])
+  usePageScrollLock(mounted)
 
   // Esc 關閉（桌面瀏覽器）
   useEffect(() => {

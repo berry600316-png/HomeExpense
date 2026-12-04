@@ -2,9 +2,19 @@ import { APP_NAME, APP_VERSION } from '../../appInfo'
 import { Sheet } from '../../ui/Sheet'
 
 const release = {
-  version: '1.6.0',
-  previousVersion: '1.5.0',
+  version: '1.6.1',
+  previousVersion: '1.6.0',
   changes: [
+    {
+      title: '平板也能閱讀版本說明',
+      detail: '在設定頁點版本號，平板也能正常看到更新內容。',
+    },
+    {
+      title: '彈窗閱讀更穩定',
+      detail: '開啟彈窗時，後方頁面不會跟著滑動；關閉後會回到原本的位置。',
+    },
+  ],
+  previousChanges: [
     {
       title: '卡費提醒更清楚',
       detail: '卡費快到期時，提醒畫面只顯示到期資訊。按「確定」後再進入記帳簿；要記錄已繳款，可到卡片月明細操作。',
@@ -31,9 +41,18 @@ export function ReleaseNotesSheet({ open, onClose }: { open: boolean; onClose: (
         <p className="release-version">{APP_NAME} {APP_VERSION}</p>
         {release.version === APP_VERSION ? (
           <>
-            <p className="release-compare">相較於 {release.previousVersion}</p>
+            <p className="release-compare">這次更新 · {release.version}</p>
             <ul className="release-list">
               {release.changes.map((change) => (
+                <li key={change.title}>
+                  <h3>{change.title}</h3>
+                  <p>{change.detail}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="release-compare release-previous">上一版更新 · {release.previousVersion}</p>
+            <ul className="release-list">
+              {release.previousChanges.map((change) => (
                 <li key={change.title}>
                   <h3>{change.title}</h3>
                   <p>{change.detail}</p>

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { computeReminders, type BillReminder } from '../../domain/reminders'
 import { formatYmdShort, weekdayLabel } from '../../domain/ym'
 import type { AllData } from '../../hooks/useData'
+import { usePageScrollLock } from '../../hooks/usePageScrollLock'
 import './reminder.css'
 
 function whenText(r: BillReminder): string {
@@ -36,27 +37,7 @@ export function ReminderBanner({ data, today }: { data: AllData; today: string }
   }, [])
 
   const showModal = reminders.length > 0 && !snoozed
-
-  useEffect(() => {
-    if (!showModal) return
-    const page = document.documentElement
-    const body = document.body
-    const scrollY = window.scrollY
-    const prev = { htmlOverflow: page.style.overflow, bodyOverflow: body.style.overflow, position: body.style.position, top: body.style.top, width: body.style.width }
-    page.style.overflow = 'hidden'
-    body.style.overflow = 'hidden'
-    body.style.position = 'fixed'
-    body.style.top = `-${scrollY}px`
-    body.style.width = '100%'
-    return () => {
-      page.style.overflow = prev.htmlOverflow
-      body.style.overflow = prev.bodyOverflow
-      body.style.position = prev.position
-      body.style.top = prev.top
-      body.style.width = prev.width
-      if (window.scrollY !== scrollY) window.scrollTo(0, scrollY)
-    }
-  }, [showModal])
+  usePageScrollLock(showModal)
 
   if (reminders.length === 0) return null
   const anyOverdue = reminders.some((r) => r.overdue)

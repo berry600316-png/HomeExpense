@@ -2,13 +2,15 @@
   position: fixed;
   inset: 0;
   z-index: 50;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .sheet-backdrop {
   position: absolute;
   inset: 0;
   background: var(--c-scrim);
-  animation: sheet-fade-in 0.24s ease both;
+  touch-action: none;
 }
 
 .sheet {
@@ -24,7 +26,6 @@
   background: var(--c-bg);
   border-radius: 22px 22px 0 0;
   box-shadow: var(--shadow-sheet);
-  animation: sheet-slide-in 0.32s var(--ease) both;
   transition: bottom 0.2s ease;
 }
 
@@ -74,6 +75,7 @@
 
 .sheet-body {
   flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -98,27 +100,12 @@
   flex: 1;
 }
 
-@keyframes sheet-slide-in {
-  from {
-    transform: translateY(100%);
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
 @keyframes sheet-slide-out {
   from {
     transform: translateY(0);
   }
   to {
     transform: translateY(100%);
-  }
-}
-
-@keyframes sheet-fade-in {
-  from {
-    opacity: 0;
   }
 }
 
@@ -129,8 +116,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet,
-  .sheet-backdrop,
   .is-closing .sheet,
   .is-closing .sheet-backdrop {
     animation-duration: 0.01s;
