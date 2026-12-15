@@ -217,14 +217,19 @@ export function CardMonthSheet({
             </div>
             <div className="kv">
               <span className="k">繳款狀態</span>
-              <span className="v">{bill?.paidDate ? `已繳 ${formatYmdShort(bill.paidDate)}` : bill?.noBill ? '本月無須繳' : '尚未繳款'}</span>
+              <span className="v">{bill?.paidDate ? '已繳' : bill?.noBill ? '本月無須繳' : '尚未繳款'}</span>
             </div>
-            <div className="kv"><span className="k">實際繳款日</span><input type="date" className="input" style={{ width: 'auto', minHeight: 40 }} value={paymentDate} max={today} onChange={(e) => setPaymentDate(e.target.value)} /></div>
-            <div className={`inline-actions bill-actions${bill?.noBill && !bill.paidDate ? ' has-three' : ''}`}>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={!paymentDate || paymentDate > today} onClick={() => void markBillPaid(line.card.id, ym, paymentDate).then(() => toast('已記錄繳款日期')).catch((e) => toast(errorMessage(e), 'error'))}>已繳</button>
-              {!bill?.paidDate && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void markBillNoPayment(line.card.id, ym, !bill?.noBill).then(() => toast(bill?.noBill ? '已恢復提醒' : '已標記本月無須繳')).catch((e) => toast(errorMessage(e), 'error'))}>{bill?.noBill ? '恢復提醒' : '本月無須繳'}</button>}
-              {(bill?.paidDate || bill?.noBill) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void markBillPaid(line.card.id, ym, null).then(() => toast('已改回未繳')).catch((e) => toast(errorMessage(e), 'error'))}>改回未繳</button>}
-            </div>
+            {!bill?.paidDate && <div className="kv"><span className="k">實際繳款日</span><input type="date" className="input" style={{ width: 'auto', minHeight: 40 }} value={paymentDate} max={today} onChange={(e) => setPaymentDate(e.target.value)} /></div>}
+          </div>
+          <div className={`bill-actions${bill?.paidDate ? ' is-single' : ''}`}>
+            {bill?.paidDate ? (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => void markBillPaid(line.card.id, ym, null).then(() => toast('已改回未繳')).catch((e) => toast(errorMessage(e), 'error'))}>改回未繳</button>
+            ) : (
+              <>
+                <button type="button" className="btn btn-secondary btn-sm" disabled={!paymentDate || paymentDate > today} onClick={() => void markBillPaid(line.card.id, ym, paymentDate).then(() => toast('已記錄繳款日期')).catch((e) => toast(errorMessage(e), 'error'))}>已繳</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => void markBillNoPayment(line.card.id, ym, !bill?.noBill).then(() => toast(bill?.noBill ? '已恢復提醒' : '已標記本月無須繳')).catch((e) => toast(errorMessage(e), 'error'))}>{bill?.noBill ? '恢復提醒' : '本月無須繳'}</button>
+              </>
+            )}
           </div>
         </div>
       )}

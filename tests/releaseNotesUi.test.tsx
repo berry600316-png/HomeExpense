@@ -16,10 +16,10 @@ describe('版本更新內容', () => {
     fireEvent.click(screen.getByRole('button', { name: `查看周家計帳簿版本 ${APP_VERSION} 更新內容` }))
     const dialog = screen.getByRole('dialog', { name: '這次更新了什麼' })
     expect(within(dialog).getByText(`周家計帳簿 ${APP_VERSION}`)).toBeTruthy()
-    expect(within(dialog).getByText('這次更新 · 1.6.1')).toBeTruthy()
+    expect(within(dialog).getByText('這次更新 · 1.6.2')).toBeTruthy()
+    expect(within(dialog).getByText('卡費操作更整齊')).toBeTruthy()
+    expect(within(dialog).getByText('上一版更新 · 1.6.1')).toBeTruthy()
     expect(within(dialog).getByText('平板也能閱讀版本說明')).toBeTruthy()
-    expect(within(dialog).getByText('上一版更新 · 1.6.0')).toBeTruthy()
-    expect(within(dialog).getByText('卡費提醒更清楚')).toBeTruthy()
 
     fireEvent.click(within(dialog).getByRole('button', { name: '關閉' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '這次更新了什麼' })).toBeNull())
