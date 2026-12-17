@@ -2,18 +2,22 @@ import { APP_NAME, APP_VERSION } from '../../appInfo'
 import { Sheet } from '../../ui/Sheet'
 
 const release = {
-  version: '1.6.3',
-  previousVersion: '1.6.2',
+  version: '1.7.0',
+  previousVersion: '1.6.3',
   changes: [
     {
-      title: '已繳日期看得見',
-      detail: '卡費已繳後會顯示實際繳款日期；點日期可更正，儲存後才更新。',
+      title: '繳費紀錄更完整',
+      detail: '固定信用卡支出的自動列入月份也會出現在繳費紀錄；需要核對的月份會標示待確認。',
+    },
+    {
+      title: '不計家庭支出',
+      detail: '固定支出可設定不計入家庭支出，也能逐期調整；卡片扣款明細仍保留原金額供核對。',
     },
   ],
   previousChanges: [
     {
-      title: '卡費操作更整齊',
-      detail: '卡片月明細的繳款按鈕排列更清楚。未繳時可選「已繳」或「本月無須繳」；已繳後只顯示繳款狀態與「改回未繳」。',
+      title: '已繳日期看得見',
+      detail: '卡費已繳後會顯示實際繳款日期；點日期可更正，儲存後才更新。',
     },
   ],
 } as const
