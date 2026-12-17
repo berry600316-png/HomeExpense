@@ -101,6 +101,20 @@
   outline-offset: 3px;
 }
 
+.paid-date {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+
+.paid-date:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+}
+
 .bill-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -2,22 +2,18 @@ import { APP_NAME, APP_VERSION } from '../../appInfo'
 import { Sheet } from '../../ui/Sheet'
 
 const release = {
-  version: '1.6.2',
-  previousVersion: '1.6.1',
+  version: '1.6.3',
+  previousVersion: '1.6.2',
   changes: [
     {
-      title: '卡費操作更整齊',
-      detail: '卡片月明細的繳款按鈕排列更清楚。未繳時可選「已繳」或「本月無須繳」；已繳後只顯示繳款狀態與「改回未繳」。',
+      title: '已繳日期看得見',
+      detail: '卡費已繳後會顯示實際繳款日期；點日期可更正，儲存後才更新。',
     },
   ],
   previousChanges: [
     {
-      title: '平板也能閱讀版本說明',
-      detail: '在設定頁點版本號，平板也能正常看到更新內容。',
-    },
-    {
-      title: '彈窗閱讀更穩定',
-      detail: '開啟彈窗時，後方頁面不會跟著滑動；關閉後會回到原本的位置。',
+      title: '卡費操作更整齊',
+      detail: '卡片月明細的繳款按鈕排列更清楚。未繳時可選「已繳」或「本月無須繳」；已繳後只顯示繳款狀態與「改回未繳」。',
     },
   ],
 } as const

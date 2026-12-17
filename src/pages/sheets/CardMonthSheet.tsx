@@ -42,6 +42,9 @@ export function CardMonthSheet({
   const [dueEditorOpen, setDueEditorOpen] = useState(false)
   const [dueDraft, setDueDraft] = useState('')
   const [dueBusy, setDueBusy] = useState(false)
+  const [paidEditorOpen, setPaidEditorOpen] = useState(false)
+  const [paidDraft, setPaidDraft] = useState('')
+  const [paidBusy, setPaidBusy] = useState(false)
 
   const cardId = line?.card.id
   useEffect(() => {
@@ -52,6 +55,7 @@ export function CardMonthSheet({
     setError(null)
     setPaymentDate(todayYmd())
     setDueEditorOpen(false)
+    setPaidEditorOpen(false)
     // 只在打開或換卡／換月時載入
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cardId, ym])
@@ -107,6 +111,26 @@ export function CardMonthSheet({
       toast(errorMessage(err), 'error')
     } finally {
       setDueBusy(false)
+    }
+  }
+
+  const openPaidEditor = () => {
+    if (!bill?.paidDate) return
+    setPaidDraft(bill.paidDate)
+    setPaidEditorOpen(true)
+  }
+
+  const savePaidDate = async () => {
+    if (!paidDraft || paidDraft > today) return
+    setPaidBusy(true)
+    try {
+      await markBillPaid(line.card.id, ym, paidDraft)
+      toast('已修改實際繳款日')
+      setPaidEditorOpen(false)
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setPaidBusy(false)
     }
   }
 
@@ -217,7 +241,9 @@ export function CardMonthSheet({
             </div>
             <div className="kv">
               <span className="k">繳款狀態</span>
-              <span className="v">{bill?.paidDate ? '已繳' : bill?.noBill ? '本月無須繳' : '尚未繳款'}</span>
+              {bill?.paidDate ? (
+                <button type="button" className="v paid-date" aria-label={`修改實際繳款日，目前 ${formatYmdShort(bill.paidDate)}`} onClick={openPaidEditor}>已繳 {formatYmdShort(bill.paidDate)}</button>
+              ) : <span className="v">{bill?.noBill ? '本月無須繳' : '尚未繳款'}</span>}
             </div>
             {!bill?.paidDate && <div className="kv"><span className="k">實際繳款日</span><input type="date" className="input" style={{ width: 'auto', minHeight: 40 }} value={paymentDate} max={today} onChange={(e) => setPaymentDate(e.target.value)} /></div>}
           </div>
@@ -255,6 +281,15 @@ export function CardMonthSheet({
           <input type="date" className="input" value={dueDraft} min={`${ym}-01`} max={clampDay(ym, 31)} onChange={(e) => setDueDraft(e.target.value)} />
         </Field>
         {bill?.dueDateOverride && <button type="button" className="btn btn-ghost btn-block" disabled={dueBusy} onClick={() => void saveDueDate(null)}>恢復預設</button>}
+      </div>
+    </Sheet>
+    <Sheet open={open && paidEditorOpen} onClose={() => setPaidEditorOpen(false)} title="實際繳款日" subtitle={formatYmLabel(ym)} footer={
+      <button type="button" className="btn btn-primary" disabled={paidBusy || !paidDraft || paidDraft > today} onClick={() => void savePaidDate()}>儲存</button>
+    }>
+      <div className="form">
+        <Field label="選擇實際繳款日期">
+          <input type="date" className="input" value={paidDraft} max={today} onChange={(e) => setPaidDraft(e.target.value)} />
+        </Field>
       </div>
     </Sheet>
     </>
