@@ -70,9 +70,9 @@ export function cardSub(c: CardLine): { tone: Tone; text: string } {
 export function fixedSlot(line: FixedLine): { tone: Tone | 'normal'; text: string } {
   switch (line.state) {
     case 'automatic':
-      return { tone: 'normal', text: formatMoney(line.amount ?? 0) }
+      return { tone: 'normal', text: formatMoney(line.householdAmount ?? 0) }
     case 'confirmed':
-      return { tone: 'normal', text: formatMoney(line.amount ?? 0) }
+      return { tone: 'normal', text: formatMoney(line.householdAmount ?? 0) }
     case 'pending':
     case 'carried':
       return { tone: 'warn', text: '待確認' }
@@ -102,10 +102,10 @@ export function fixedMeta(line: FixedLine, ym: string, labels: Labels): { tone: 
   const lead = (s: string) => [who, s].filter(Boolean).join(' · ')
   switch (line.state) {
     case 'automatic':
-      return { tone: 'muted', text: labels.source(o?.sourceId ?? t.defaultSourceId) }
+      return { tone: 'muted', text: [labels.source(o?.sourceId ?? t.defaultSourceId), line.excludeFromHousehold ? '不計家庭支出' : ''].filter(Boolean).join(' · ') }
     case 'confirmed': {
       const period = line.periodYm && line.periodYm !== ym ? `${monthLabel(line.periodYm)}期 · ` : ''
-      return { tone: 'muted', text: lead(`${period}${labels.source(o?.sourceId ?? null)}`) }
+      return { tone: 'muted', text: [lead(`${period}${labels.source(o?.sourceId ?? null)}`), line.excludeFromHousehold ? '不計家庭支出' : ''].filter(Boolean).join(' · ') }
     }
     case 'pending':
       return { tone: 'warn', text: lead((o?.amount ?? t.defaultAmount) !== null ? `參考 ${formatMoney((o?.amount ?? t.defaultAmount)!)}` : '') }

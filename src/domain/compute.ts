@@ -60,6 +60,9 @@ export interface FixedLine {
   occurrence: Occurrence | null
   /** 計入本月的金額。 */
   amount: number | null
+  /** 本月計入家庭支出的金額；卡片扣重仍使用 amount 原額。 */
+  householdAmount: number | null
+  excludeFromHousehold: boolean
   /** 從哪張卡的月總額扣除；null = 非信用卡或未包含在卡片總額。 */
   deductedFromCardId: ID | null
 }
@@ -161,6 +164,7 @@ export function buildFixedLines(
     const own: FixedLine[] = []
     const push = (state: FixedLineState, o: Occurrence | null, periodYm: YM | null) => {
       const counted = (state === 'confirmed' || state === 'automatic') && o !== null && isCountable(o)
+      const excluded = o?.excludeFromHouseholdOverride ?? t.excludeFromHousehold ?? false
       own.push({
         key: o ? o.id : `${t.id}:${state}:${periodYm ?? ''}`,
         template: t,
@@ -168,6 +172,8 @@ export function buildFixedLines(
         periodYm,
         occurrence: o,
         amount: counted ? o.amount : null,
+        householdAmount: counted ? (excluded ? 0 : o.amount) : null,
+        excludeFromHousehold: excluded,
         deductedFromCardId: counted ? deductionCardId(o, sourcesById) : null,
       })
     }
@@ -246,6 +252,7 @@ export function computeMonth(ym: YM, input: MonthInput, currentYm: YM): MonthRes
       if (line.state !== 'automatic') continue
       line.state = 'pending'
       line.amount = null
+      line.householdAmount = null
       line.deductedFromCardId = null
     }
   }
@@ -303,7 +310,7 @@ export function computeMonth(ym: YM, input: MonthInput, currentYm: YM): MonthRes
   }
 
   const cardVariable = cards.reduce((s, c) => s + (c.variable ?? 0), 0)
-  const fixedTotal = fixed.reduce((s, l) => s + (l.amount ?? 0), 0)
+  const fixedTotal = fixed.reduce((s, l) => s + (l.householdAmount ?? 0), 0)
   const extraTotal = extras.reduce((s, e) => s + e.amount, 0)
 
   const missingCards = cards.filter((c) => c.required && c.raw === null).length

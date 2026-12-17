@@ -1,9 +1,10 @@
 import { Info } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { confirmOccurrence, markOccurrence, resetOccurrence } from '../../db/repo'
+import { confirmOccurrence, markOccurrence, resetOccurrence, setOccurrenceHouseholdExclusion } from '../../db/repo'
 import type { FixedLine } from '../../domain/compute'
 import { formatMoney, parseAmount } from '../../domain/money'
+import { paymentHistory } from '../../domain/paymentHistory'
 import { cycleLabel, expectedDate, upcomingDueMonths } from '../../domain/schedule'
 import type { Occurrence } from '../../domain/types'
 import { clampDay, formatYmLabel, formatYmdShort, isValidYmd, parseYm, ymOf } from '../../domain/ym'
@@ -56,6 +57,7 @@ export function FixedLineSheet({
   const [date, setDate] = useState('')
   const [sourceId, setSourceId] = useState<string | null>(null)
   const [inCardTotal, setInCardTotal] = useState(true)
+  const [excludeFromHousehold, setExcludeFromHousehold] = useState(false)
   const [advanced, setAdvanced] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -65,6 +67,7 @@ export function FixedLineSheet({
   const occ = line?.occurrence ?? null
   const periodic = t ? t.cycleMonths !== null : false
   const periodYm = line?.periodYm ?? null
+  const editKey = periodic ? `${t?.id}:${periodYm}` : occ?.id ?? t?.id
   const canRecord = !!line && line.state !== 'not-due'
 
   useEffect(() => {
@@ -77,18 +80,17 @@ export function FixedLineSheet({
     setDate(occ?.actualDate ?? defaultDate())
     setSourceId(occ ? occ.sourceId : t.defaultSourceId)
     setInCardTotal(occ?.inCardTotal ?? true)
+    setExcludeFromHousehold(line.excludeFromHousehold)
     setAdvanced(false)
     setNote(occ?.note ?? '')
     setError(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, line?.key, ym])
+  }, [open, editKey, ym])
 
   const history = useMemo(() => {
     if (!t) return []
-    return data.occurrences
-      .filter((o) => o.templateId === t.id && o.status !== 'not-due' && o.status !== 'hidden')
-      .sort((a, b) => (b.actualDate ?? b.periodYm ?? '').localeCompare(a.actualDate ?? a.periodYm ?? ''))
-  }, [data.occurrences, t])
+    return paymentHistory(t, data, ymOf(today))
+  }, [data, t, today])
 
   const upcoming = useMemo(() => {
     if (!t || t.cycleMonths === null) return []
@@ -140,6 +142,7 @@ export function FixedLineSheet({
           actualDate: isCard ? null : date,
           recordYm: isCard ? ym : undefined,
           amount: n,
+          excludeFromHouseholdOverride: excludeFromHousehold === !!t.excludeFromHousehold ? null : excludeFromHousehold,
           sourceId,
           inCardTotal: isCard ? inCardTotal : true,
           note,
@@ -153,6 +156,16 @@ export function FixedLineSheet({
     if (!periodYm) return
     if (occ?.status === 'confirmed' && !window.confirm('這一期已列入支出，改標記後金額會被移除。確定嗎？')) return
     void run(() => markOccurrence(t.id, periodYm, status, note), status === 'skipped' ? '已標記本期未扣款' : '已標記延後，之後月份會持續提醒', status)
+  }
+
+  const onHouseholdChange = (excluded: boolean) => {
+    setExcludeFromHousehold(excluded)
+    if (!line || (!periodYm && (!occ || occ.id.startsWith('auto:')))) return
+    setBusy(true)
+    void setOccurrenceHouseholdExclusion(t.id, periodYm, occ?.id ?? null, excluded)
+      .then(() => toast(excluded ? '這期不計家庭支出' : '這期計入家庭支出'))
+      .catch((e) => { setExcludeFromHousehold(!excluded); toast(errorMessage(e), 'error') })
+      .finally(() => setBusy(false))
   }
 
   const onReset = () => {
@@ -190,6 +203,10 @@ export function FixedLineSheet({
           <Field label="實際扣款金額" htmlFor={ids.amount} error={error} hint={t.defaultAmount !== null ? `參考金額 ${formatMoney(t.defaultAmount)}，可依實際扣款修改` : undefined}>
             <AmountInput id={ids.amount} value={amount} onChange={(v) => { setAmount(v); setError(null) }} invalid={!!error} />
           </Field>
+          <label className="check-row">
+            <input type="checkbox" checked={excludeFromHousehold} onChange={(e) => onHouseholdChange(e.target.checked)} disabled={busy} />
+            <span>不計家庭支出{line.amount !== null ? `（原額 ${formatMoney(line.amount)}仍留在扣款明細）` : ''}</span>
+          </label>
           <div className="row-2">
             {!isCard && <Field label="實際付款日" htmlFor={ids.date}>
               <DateInput id={ids.date} value={date} onChange={(v) => { setDate(v); setError(null) }} />
@@ -319,6 +336,7 @@ export function HistoryList({ history, upcoming, data, automaticFuture = false }
             {o.note && <div className="sub">{o.note}</div>}
           </div>
           {o.status === 'confirmed' && o.amount !== null && <div className="amt num">{formatMoney(o.amount)}</div>}
+          {o.status === 'pending' && o.amount !== null && <div className="amt num t-muted">參考 {formatMoney(o.amount)}</div>}
         </div>
       ))}
     </div>

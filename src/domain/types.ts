@@ -72,6 +72,8 @@ export interface FixedTemplate extends ActiveRange {
   amountMode: AmountMode
   /** 參考／預設金額，只是填寫輔助，不代表實際扣款。 */
   defaultAmount: number | null
+  /** 本項預設由個人負擔，金額仍保留在卡片扣重明細。 */
+  excludeFromHousehold?: boolean
   /** 每幾個月一次（1、2、3、6、12 或自訂 N）；null = 不固定週期。 */
   cycleMonths: number | null
   /** 週期基準年月，例如半年繳、基準 2026-04 → 4 月、10 月到期。 */
@@ -124,6 +126,8 @@ export interface Occurrence {
   /** 修改模板前保存的該期原設定，讓「重設」不改寫舊月份。 */
   baseline?: { status: 'confirmed' | 'pending'; amount: number | null; sourceId: ID | null; backfilled: boolean }
   amount: number | null
+  /** 單期例外；未設定時沿用固定支出設定。 */
+  excludeFromHouseholdOverride?: boolean
   sourceId: ID | null
   /** 刷卡時是否已包含在該卡當月總額內（預設 true）。非信用卡來源時無意義。 */
   inCardTotal: boolean

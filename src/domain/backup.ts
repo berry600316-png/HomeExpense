@@ -14,8 +14,9 @@ export const BACKUP_APP_ID = 'homeexpense-tw'
  * v1：提前天數是全域設定（settings 的 reminderDaysBefore）。
  * v2（2026-10-23）：提前天數改存在每張卡的 remindDays。
  * v3：信用卡支出可無逐筆日期，卡費可標本月無須繳；v1、v2 備份仍可還原。
+ * v4：固定支出可不計家庭支出，並可逐期覆寫；舊版備份預設仍計入。
  */
-export const BACKUP_SCHEMA_VERSION = 3
+export const BACKUP_SCHEMA_VERSION = 4
 
 const id = z.string().min(1).max(100)
 const ym = z.string().refine(isValidYm, '年月格式錯誤')
@@ -41,6 +42,7 @@ export const tableSchemas = {
     defaultSourceId: id.nullable(),
     amountMode: z.enum(['fixed', 'variable']),
     defaultAmount: moneyPos.nullable(),
+    excludeFromHousehold: z.boolean().optional(),
     cycleMonths: z.number().int().min(1).max(120).nullable(),
     anchorYm: ym,
     anchorDay: day.nullable(),
@@ -64,6 +66,7 @@ export const tableSchemas = {
     backfilled: z.boolean().optional(),
     baseline: z.object({ status: z.enum(['confirmed', 'pending']), amount: moneyPos.nullable(), sourceId: id.nullable(), backfilled: z.boolean() }).optional(),
     amount: moneyPos.nullable(),
+    excludeFromHouseholdOverride: z.boolean().optional(),
     sourceId: id.nullable(),
     inCardTotal: z.boolean(),
     note: text,

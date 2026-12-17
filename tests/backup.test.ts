@@ -68,6 +68,19 @@ async function dump(x: HomeExpenseDB) {
 }
 
 describe('#18 備份及還原後資料一致', () => {
+  it('備份保留不計家庭支出設定與單期例外', async () => {
+    await seed(d)
+    const t = (await d.templates.toArray()).find((x) => x.name === '保險 1')!
+    await repo.updateTemplate(t.id, { excludeFromHousehold: true }, undefined, d)
+    const o = (await d.occurrences.where('templateId').equals(t.id).toArray()).find((x) => x.periodYm === '2026-10')!
+    await repo.setOccurrenceHouseholdExclusion(t.id, '2026-10', o.id, false, d)
+    const v = validateBackup(JSON.stringify(await exportAll(d)))
+    if (!v.ok) throw new Error(v.errors.join('\n'))
+    const other = open(`t-household-backup-${n}`)
+    await restoreAll(v.backup, other)
+    expect((await other.templates.get(t.id))?.excludeFromHousehold).toBe(true)
+    expect((await other.occurrences.get(o.id))?.excludeFromHouseholdOverride).toBe(false)
+  })
   it('匯出 → 真的 JSON 序列化與解析 → 驗證 → 還原到另一個資料庫：每張表逐筆完全相同，16,700 仍成立', async () => {
     await seed(d)
     const backup = await exportAll(d)

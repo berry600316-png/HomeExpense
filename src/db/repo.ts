@@ -393,6 +393,7 @@ export interface TemplateInput {
   defaultSourceId: ID | null
   amountMode: FixedTemplate['amountMode']
   defaultAmount: number | null
+  excludeFromHousehold?: boolean
   cycleMonths: number | null
   anchorYm: YM
   anchorDay: number | null
@@ -541,6 +542,8 @@ export interface ConfirmInput {
   /** 不定期信用卡項目使用目前查看的月份。 */
   recordYm?: YM
   amount: number
+  /** null = 恢復沿用固定支出設定；undefined = 保留現有單期例外。 */
+  excludeFromHouseholdOverride?: boolean | null
   sourceId: ID | null
   inCardTotal: boolean
   note: string
@@ -591,6 +594,8 @@ export async function confirmOccurrence(input: ConfirmInput, d: HomeExpenseDB = 
       backfilled: false,
       baseline,
       amount: input.amount,
+      excludeFromHouseholdOverride: input.excludeFromHouseholdOverride === null ? undefined :
+        input.excludeFromHouseholdOverride ?? existing?.excludeFromHouseholdOverride,
       sourceId: input.sourceId,
       inCardTotal: input.inCardTotal,
       note: cleanText(input.note),
@@ -599,6 +604,45 @@ export async function confirmOccurrence(input: ConfirmInput, d: HomeExpenseDB = 
     }
     await d.occurrences.put(row)
     return row
+  })
+}
+
+/** 單期負擔者例外；自動列入期保留自動狀態與卡片扣重，不強制重新確認付款。 */
+export async function setOccurrenceHouseholdExclusion(
+  templateId: ID,
+  periodYm: YM | null,
+  occurrenceId: ID | null,
+  excluded: boolean,
+  d: HomeExpenseDB = defaultDb,
+): Promise<void> {
+  await d.transaction('rw', d.templates, d.occurrences, d.sources, async () => {
+    const t = await d.templates.get(templateId)
+    must(t, '找不到這個項目')
+    const existing = occurrenceId && !occurrenceId.startsWith('auto:')
+      ? await d.occurrences.get(occurrenceId)
+      : periodYm ? await d.occurrences.where('[templateId+periodKey]').equals([templateId, periodYm]).first() : undefined
+    if (existing) {
+      must(existing.templateId === templateId && existing.periodYm === periodYm, '找不到這一期紀錄')
+      await d.occurrences.update(existing.id, {
+        excludeFromHouseholdOverride: excluded === !!t.excludeFromHousehold ? undefined : excluded,
+        updatedAt: Date.now(),
+      })
+      return
+    }
+    must(periodYm && isDueMonth(t, periodYm), '找不到這一期')
+    const source = t.defaultSourceId ? await d.sources.get(t.defaultSourceId) : undefined
+    const automatic = t.amountMode === 'fixed' && t.defaultAmount !== null && source?.kind === 'card'
+    const now = Date.now()
+    await d.occurrences.add({
+      id: newId(), templateId, periodKey: periodYm, periodYm,
+      status: automatic ? 'confirmed' : 'pending',
+      actualDate: null, actualYm: automatic ? periodYm : null,
+      amount: automatic ? t.defaultAmount : null,
+      sourceId: automatic ? t.defaultSourceId : null, inCardTotal: true,
+      automatic, backfilled: automatic && periodYm < ymOf(todayYmd()),
+      excludeFromHouseholdOverride: excluded === !!t.excludeFromHousehold ? undefined : excluded,
+      note: '', createdAt: now, updatedAt: now,
+    })
   })
 }
 
@@ -632,6 +676,7 @@ export async function markOccurrence(
       automatic: false,
       baseline,
       amount: null,
+      excludeFromHouseholdOverride: existing?.excludeFromHouseholdOverride,
       sourceId: existing?.sourceId ?? null,
       inCardTotal: existing?.inCardTotal ?? true,
       note: cleanText(note),

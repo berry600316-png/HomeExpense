@@ -192,7 +192,7 @@ export function CardMonthSheet({
           {line.deductions.map((d) => (
             <div className="kv" key={d.line.key}>
               <span className="k">
-                {d.line.template.name}
+                {d.line.template.name}{d.line.excludeFromHousehold && <span className="t-muted"> · 不計家庭支出</span>}
                 {d.line.occurrence?.actualDate && <span className="t-muted">　{formatYmdShort(d.line.occurrence.actualDate).slice(5)}</span>}
               </span>
               <span className="v num minus">−{formatMoney(d.amount)}</span>
