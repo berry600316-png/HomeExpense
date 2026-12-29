@@ -102,7 +102,7 @@ describe('資料庫升級 v1 → v2：提前天數改存在每張卡', () => {
     ])
     expect(await d.settings.get('reminderDaysBefore')).toBeUndefined()
     expect((await d.settings.get('lastBackupAt'))?.value).toBe(123)
-    expect(d.verno).toBe(2)
+    expect(d.verno).toBe(3)
   })
 
   it('升級前沒有設定過天數，或值不合法 → 用預設 5 天', async () => {
@@ -110,5 +110,25 @@ describe('資料庫升級 v1 → v2：提前天數改存在每張卡', () => {
     expect((await openDb('t-migrate-b').cards.toArray()).map((c) => c.remindDays)).toEqual([5, 5])
     await makeV1('t-migrate-c', 'abc')
     expect((await openDb('t-migrate-c').cards.toArray()).map((c) => c.remindDays)).toEqual([5, 5])
+  })
+})
+
+describe('資料庫升級 v2 → v3：移除舊家庭支出排除勾選', () => {
+  it('清除模板與單期旗標，保留金額及其他記帳資料', async () => {
+    const name = 't-migrate-household'
+    const old = new Dexie(name)
+    old.version(2).stores({ templates: 'id, kind, order', occurrences: 'id, &[templateId+periodKey], templateId, periodYm, actualYm, status' })
+    await old.open()
+    await old.table('templates').put({ id: 't1', name: '水費', kind: 'general', order: 0, defaultAmount: 1000, excludeFromHousehold: true })
+    await old.table('occurrences').put({ id: 'o1', templateId: 't1', periodKey: '2026-10', periodYm: '2026-10', amount: 1000, excludeFromHouseholdOverride: true })
+    old.close()
+
+    const d = openDb(name)
+    const t = await d.templates.get('t1')
+    const o = await d.occurrences.get('o1')
+    expect(t).not.toHaveProperty('excludeFromHousehold')
+    expect(o).not.toHaveProperty('excludeFromHouseholdOverride')
+    expect(t?.defaultAmount).toBe(1000)
+    expect(o?.amount).toBe(1000)
   })
 })

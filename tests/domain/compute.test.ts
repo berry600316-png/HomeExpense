@@ -52,27 +52,25 @@ describe('#1 單張信用卡扣除固定支出', () => {
   })
 })
 
-describe('不計家庭支出', () => {
-  it('保留卡片扣重原額，但家庭合計排除個人負擔，單期可改回計入', () => {
+describe('舊家庭支出排除旗標', () => {
+  it('舊模板勾選不再排除家庭合計，卡片仍按原額扣重', () => {
     const c = card('家裡的卡')
     const s = cardSource(c)
     const t = template('固定支出 A', { defaultSourceId: s.id, defaultAmount: 1000, excludeFromHousehold: true })
     const input: MonthInput = { ...emptyInput(), cards: [c], sources: [s], templates: [t], cardMonths: [month(c, '2026-10', 1500)] }
     const result = computeMonth('2026-10', input, NOW)
-    expect(result.fixed[0]).toMatchObject({ amount: 1000, householdAmount: 0, excludeFromHousehold: true })
+    expect(result.fixed[0]).toMatchObject({ amount: 1000, householdAmount: 1000, excludeFromHousehold: false })
     expect(result.cards[0]).toMatchObject({ deductionTotal: 1000, variable: 500 })
-    expect(result.totals).toMatchObject({ fixed: 0, total: 500 })
+    expect(result.totals).toMatchObject({ fixed: 1000, total: 1500 })
 
-    input.occurrences.push(paid(t, '2026-10-01', 1000, s, { excludeFromHouseholdOverride: false }))
+    input.occurrences.push(paid(t, '2026-10-01', 1000, s, { excludeFromHouseholdOverride: true }))
     expect(computeMonth('2026-10', input, NOW).totals.total).toBe(1500)
   })
 
-  it('舊期已確認記錄隨預設重算，銀行付款也能排除', () => {
+  it('銀行付款的舊勾選也恢復計入', () => {
     const bank = otherSource('家裡銀行')
     const t = template('A', { defaultSourceId: bank.id, defaultAmount: 1000, excludeFromHousehold: true })
     const input: MonthInput = { ...emptyInput(), sources: [bank], templates: [t], occurrences: [paid(t, '2026-10-02', 1000, bank)] }
-    expect(computeMonth('2026-10', input, NOW).totals.fixed).toBe(0)
-    t.excludeFromHousehold = false
     expect(computeMonth('2026-10', input, NOW).totals.fixed).toBe(1000)
   })
 })

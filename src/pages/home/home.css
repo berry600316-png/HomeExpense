@@ -528,6 +528,10 @@
   color: var(--c-danger);
 }
 
+.card-row-amt.t-warn {
+  color: var(--c-warn);
+}
+
 /* 分享給家人（ShareSheet） */
 .share-hint {
   margin: 0 0 12px;

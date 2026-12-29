@@ -15,7 +15,7 @@ import { MonthNoteSheet } from '../sheets/MonthNoteSheet'
 import { MonthPickerSheet } from '../sheets/MonthPickerSheet'
 import { ShareSheet } from '../sheets/ShareSheet'
 import { ReminderBanner } from './ReminderBanner'
-import { cardSub, extraCaption, fixedCaption, fixedMeta, fixedSlot, isQuietLine, makeLabels, monthStatus } from './homeText'
+import { cardAmountTone, cardSub, extraCaption, fixedCaption, fixedMeta, fixedSlot, isQuietLine, makeLabels, monthStatus } from './homeText'
 import { buildShareSummary } from './shareSummary'
 import { homeFixedLines, nextPendingLine, pendingFixedLines } from './fixedQueue'
 import './home.css'
@@ -171,13 +171,15 @@ export function HomePage() {
             ) : (
               r.cards.map((c) => {
                 const sub = cardSub(c)
+                const bill = data.cardBills.find((b) => b.cardId === c.card.id && b.dueYm === ym)
+                const amountTone = cardAmountTone(c, bill)
                 return (
                   <button key={c.card.id} type="button" className="card-row" onClick={() => setSheet({ kind: 'card', cardId: c.card.id })}>
                     <span className="card-row-main">
                       <span className="card-row-name">{c.card.name}</span>
                       <span className={`card-row-sub tone-${sub.tone}`}>{sub.text}</span>
                     </span>
-                    <span className={`card-row-amt num${c.variable !== null && c.variable < 0 ? ' t-danger' : ''}`}>
+                    <span className={`card-row-amt num${amountTone}`}>
                       {c.variable === null ? <span className="t-muted">未輸入</span> : formatMoney(c.variable)}
                     </span>
                     <ChevronRight className="chev" size={18} />

@@ -2,7 +2,7 @@
 import type { CardLine, FixedLine, MonthResult } from '../../domain/compute'
 import { formatMoney } from '../../domain/money'
 import { cycleLabel, upcomingDueMonths } from '../../domain/schedule'
-import type { ID } from '../../domain/types'
+import type { CardBill, ID } from '../../domain/types'
 import { addMonths, parseYm } from '../../domain/ym'
 import { sourceLabel, type AllData, type Lookups } from '../../hooks/useData'
 
@@ -66,6 +66,12 @@ export function cardSub(c: CardLine): { tone: Tone; text: string } {
   return { tone: 'muted', text: c.deductions.length ? `${base} · 已扣固定 ${c.deductions.length} 筆` : base }
 }
 
+/** 首頁各卡金額：負數錯誤優先，其次標示已輸入但尚未繳的當月卡費。 */
+export function cardAmountTone(c: CardLine, bill: CardBill | undefined): '' | ' t-danger' | ' t-warn' {
+  if (c.variable !== null && c.variable < 0) return ' t-danger'
+  return c.raw !== null && !bill?.paidDate && !bill?.noBill ? ' t-warn' : ''
+}
+
 /** 固定支出列右側（金額欄）：已確認顯示金額，其他狀態顯示簡短狀態字。 */
 export function fixedSlot(line: FixedLine): { tone: Tone | 'normal'; text: string } {
   switch (line.state) {
@@ -102,10 +108,10 @@ export function fixedMeta(line: FixedLine, ym: string, labels: Labels): { tone: 
   const lead = (s: string) => [who, s].filter(Boolean).join(' · ')
   switch (line.state) {
     case 'automatic':
-      return { tone: 'muted', text: [labels.source(o?.sourceId ?? t.defaultSourceId), line.excludeFromHousehold ? '不計家庭支出' : ''].filter(Boolean).join(' · ') }
+      return { tone: 'muted', text: labels.source(o?.sourceId ?? t.defaultSourceId) }
     case 'confirmed': {
       const period = line.periodYm && line.periodYm !== ym ? `${monthLabel(line.periodYm)}期 · ` : ''
-      return { tone: 'muted', text: [lead(`${period}${labels.source(o?.sourceId ?? null)}`), line.excludeFromHousehold ? '不計家庭支出' : ''].filter(Boolean).join(' · ') }
+      return { tone: 'muted', text: lead(`${period}${labels.source(o?.sourceId ?? null)}`) }
     }
     case 'pending':
       return { tone: 'warn', text: lead((o?.amount ?? t.defaultAmount) !== null ? `參考 ${formatMoney((o?.amount ?? t.defaultAmount)!)}` : '') }

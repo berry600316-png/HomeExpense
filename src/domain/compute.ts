@@ -164,7 +164,7 @@ export function buildFixedLines(
     const own: FixedLine[] = []
     const push = (state: FixedLineState, o: Occurrence | null, periodYm: YM | null) => {
       const counted = (state === 'confirmed' || state === 'automatic') && o !== null && isCountable(o)
-      const excluded = o?.excludeFromHouseholdOverride ?? t.excludeFromHousehold ?? false
+      const excluded = false
       own.push({
         key: o ? o.id : `${t.id}:${state}:${periodYm ?? ''}`,
         template: t,

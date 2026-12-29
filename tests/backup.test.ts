@@ -68,18 +68,25 @@ async function dump(x: HomeExpenseDB) {
 }
 
 describe('#18 備份及還原後資料一致', () => {
-  it('備份保留不計家庭支出設定與單期例外', async () => {
+  it('舊備份的家庭支出排除旗標在匯出與還原時清除', async () => {
     await seed(d)
     const t = (await d.templates.toArray()).find((x) => x.name === '保險 1')!
-    await repo.updateTemplate(t.id, { excludeFromHousehold: true }, undefined, d)
     const o = (await d.occurrences.where('templateId').equals(t.id).toArray()).find((x) => x.periodYm === '2026-10')!
-    await repo.setOccurrenceHouseholdExclusion(t.id, '2026-10', o.id, false, d)
-    const v = validateBackup(JSON.stringify(await exportAll(d)))
+    await d.templates.update(t.id, { excludeFromHousehold: true })
+    await d.occurrences.update(o.id, { excludeFromHouseholdOverride: true })
+    const exported = await exportAll(d)
+    expect(exported.data.templates.find((x) => x.id === t.id)).not.toHaveProperty('excludeFromHousehold')
+    expect(exported.data.occurrences.find((x) => x.id === o.id)).not.toHaveProperty('excludeFromHouseholdOverride')
+    // 模擬以前匯出的 v4 檔案，確定還原時不會重新啟用舊選項。
+    const old = JSON.parse(JSON.stringify(exported))
+    old.data.templates.find((x: { id: string }) => x.id === t.id).excludeFromHousehold = true
+    old.data.occurrences.find((x: { id: string }) => x.id === o.id).excludeFromHouseholdOverride = true
+    const v = validateBackup(JSON.stringify(old))
     if (!v.ok) throw new Error(v.errors.join('\n'))
     const other = open(`t-household-backup-${n}`)
     await restoreAll(v.backup, other)
-    expect((await other.templates.get(t.id))?.excludeFromHousehold).toBe(true)
-    expect((await other.occurrences.get(o.id))?.excludeFromHouseholdOverride).toBe(false)
+    expect(await other.templates.get(t.id)).not.toHaveProperty('excludeFromHousehold')
+    expect(await other.occurrences.get(o.id)).not.toHaveProperty('excludeFromHouseholdOverride')
   })
   it('匯出 → 真的 JSON 序列化與解析 → 驗證 → 還原到另一個資料庫：每張表逐筆完全相同，16,700 仍成立', async () => {
     await seed(d)

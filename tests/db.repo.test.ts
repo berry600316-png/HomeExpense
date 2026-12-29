@@ -78,20 +78,17 @@ describe('完整流程：用資料存取層建出 2026 年 10 月資料 → 總�
   })
 })
 
-describe('不計家庭支出逐期例外', () => {
-  it('自動期切換負擔者時仍保留原額扣重，修改設定後舊期可重算', async () => {
+describe('舊家庭支出排除資料', () => {
+  it('即使舊資料殘留勾選，自動期仍計入家庭支出並保留卡片扣重', async () => {
     const c = await repo.createCard(cardInput('家裡卡'), TODAY, d)
     const sourceId = await cardSourceId(c.id)
-    const t = await repo.createTemplate(tplInput({ amountMode: 'fixed', defaultAmount: 1000, defaultSourceId: sourceId, excludeFromHousehold: true }), null, d)
+    const t = await repo.createTemplate(tplInput({ amountMode: 'fixed', defaultAmount: 1000, defaultSourceId: sourceId }), null, d)
+    await d.templates.update(t.id, { excludeFromHousehold: true })
     await repo.saveCardMonth(c.id, '2026-10', 1000, undefined, d)
-    await repo.setOccurrenceHouseholdExclusion(t.id, '2026-10', null, false, d)
-    let result = computeMonth('2026-10', await repo.loadAll(d), '2026-10')
+    const result = computeMonth('2026-10', await repo.loadAll(d), '2026-10')
     expect(result.fixed[0]).toMatchObject({ state: 'automatic', amount: 1000, householdAmount: 1000 })
     expect(result.cards[0]?.deductionTotal).toBe(1000)
-    await repo.setOccurrenceHouseholdExclusion(t.id, '2026-10', result.fixed[0]!.occurrence!.id, true, d)
-    result = computeMonth('2026-10', await repo.loadAll(d), '2026-10')
-    expect(result.totals.total).toBe(0)
-    expect(result.cards[0]?.deductionTotal).toBe(1000)
+    expect(result.totals.total).toBe(1000)
   })
 })
 

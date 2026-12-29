@@ -40,7 +40,6 @@ export function FixedEditPage() {
   const [anchorDay, setAnchorDay] = useState<number | null>(null)
   const [startYm, setStartYm] = useState(currentYm())
   const [sourceId, setSourceId] = useState<string | null>(null)
-  const [excludeFromHousehold, setExcludeFromHousehold] = useState(false)
   const [note, setNote] = useState('')
   const [benId, setBenId] = useState<string | null>(null)
   const [insurer, setInsurer] = useState('')
@@ -65,7 +64,6 @@ export function FixedEditPage() {
     setAnchorDay(t.anchorDay)
     setStartYm(t.startYm)
     setSourceId(t.defaultSourceId)
-    setExcludeFromHousehold(!!t.excludeFromHousehold)
     setNote(t.note)
     setEndYm(t.endYm ?? '')
     setBenId(ins?.beneficiaryId ?? null)
@@ -116,7 +114,6 @@ export function FixedEditPage() {
       defaultSourceId: sourceId,
       amountMode,
       defaultAmount: n,
-      excludeFromHousehold,
       cycleMonths,
       anchorYm,
       anchorDay,
@@ -131,7 +128,7 @@ export function FixedEditPage() {
       } else {
         if (t!.kind === 'insurance' && kind !== 'insurance' && !window.confirm('改成一般固定支出會移除歸屬對象、保險公司、保單編號。確定嗎？')) return
         await updateTemplate(id!, { ...input, endYm: endYm || null }, insurance)
-        toast('已儲存；家庭支出合計已依設定重算')
+        toast('已儲存')
       }
       nav(-1)
     } catch (e) {
@@ -271,11 +268,6 @@ export function FixedEditPage() {
         <Field label="預設扣款來源" htmlFor={ids.source} hint="確認每一期時會預填，可臨時改成別張卡或銀行轉帳。">
           <SourceSelect id={ids.source} data={data} value={sourceId} onChange={setSourceId} allowEmpty />
         </Field>
-        <label className="check-row">
-          <input type="checkbox" checked={excludeFromHousehold} onChange={(e) => setExcludeFromHousehold(e.target.checked)} />
-          <span>不計家庭支出</span>
-        </label>
-        <p className="t-muted" style={{ fontSize: 'var(--fs-xs)', margin: '-8px 0 4px' }}>保留原扣款金額供帳單核對；從開始月份起不計入家庭支出。各期可單獨調整。</p>
         <Field label={isIns ? '保單備註' : '備註'} htmlFor={ids.note} hint={isIns ? '例如保障內容、保費調整等。修改這裡不會覆蓋每一期的繳費備註。' : undefined}>
           <TextArea id={ids.note} value={note} onChange={setNote} rows={4} />
         </Field>

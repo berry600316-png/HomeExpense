@@ -62,6 +62,17 @@ export class HomeExpenseDB extends Dexie {
           })
         await tx.table('settings').delete(LEGACY_REMINDER_DAYS_KEY)
       })
+    // v3：停用「不計家庭支出」，舊模板及單期例外一律恢復計入。
+    this.version(3)
+      .stores(STORES)
+      .upgrade(async (tx) => {
+        await tx.table('templates').toCollection().modify((t: FixedTemplate) => {
+          delete t.excludeFromHousehold
+        })
+        await tx.table('occurrences').toCollection().modify((o: Occurrence) => {
+          delete o.excludeFromHouseholdOverride
+        })
+      })
   }
 }
 
